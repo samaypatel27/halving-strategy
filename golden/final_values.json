@@ -1,0 +1,71 @@
+{
+  "stats": {
+    "Band + Pi Cycle (sell window) + bottom buy (B)": {
+      "final $": 268546.90713507676,
+      "total return %": 2585.4690713507675,
+      "per year %": 65.69391498529096,
+      "max drawdown %": -58.633460132149565,
+      "Sharpe": 1.316053077120076
+    },
+    "Band + Pi Cycle (sell window)": {
+      "final $": 159615.389107085,
+      "total return %": 1496.1538910708502,
+      "per year %": 52.978900891816494,
+      "max drawdown %": -46.8962120457055,
+      "Sharpe": 1.1848033074907953
+    },
+    "Band + Pi Cycle (no window)": {
+      "final $": 121674.88448379462,
+      "total return %": 1116.7488448379463,
+      "per year %": 46.73775398758515,
+      "max drawdown %": -46.8962120457055,
+      "Sharpe": 1.1042748111248575
+    },
+    "Band only": {
+      "final $": 93330.95800566002,
+      "total return %": 833.3095800566003,
+      "per year %": 40.88551461764134,
+      "max drawdown %": -46.8962120457055,
+      "Sharpe": 0.994700509939182
+    },
+    "Buy & hold": {
+      "final $": 75545.06438419128,
+      "total return %": 655.4506438419129,
+      "per year %": 36.38767189823935,
+      "max drawdown %": -76.66336091416392,
+      "Sharpe": 0.8297049836285308
+    }
+  },
+  "trades": {
+    "band": 20,
+    "pi": 20,
+    "window": 16,
+    "full": 13
+  },
+  "days_out": 685,
+  "cycles": [
+    {
+      "cycle": "Cycle 3 (2020 halving)",
+      "strategy return %": 1721.1846312009718,
+      "band only return %": 899.1862924149211,
+      "buy & hold return %": 644.5304352086682,
+      "strategy max drawdown %": -58.633460132149565,
+      "buy & hold max drawdown %": -76.66336091416392
+    },
+    {
+      "cycle": "Cycle 4 (2024 halving, so far)",
+      "strategy return %": 44.94984586376132,
+      "band only return %": -8.181364208676934,
+      "buy & hold return %": -0.25865517771965774,
+      "strategy max drawdown %": -34.346962938736155,
+      "buy & hold max drawdown %": -53.076959463793216
+    }
+  ],
+  "monte_carlo": {
+    "beat_pct": 98.78,
+    "beat_bh_pct": 34.2,
+    "median": 55618.74163247225,
+    "p5": 15149.612694927317,
+    "p95": 179145.11793529027
+  }
+}

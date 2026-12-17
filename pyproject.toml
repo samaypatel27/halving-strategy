@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "halving"
+version = "0.1.0"
+description = "Bitcoin halving-cycle backtest"
+requires-python = ">=3.12"
+dependencies = ["numpy", "pandas", "matplotlib", "pyarrow", "pyyaml", "python-dotenv", "requests",
+                "yfinance"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts"]

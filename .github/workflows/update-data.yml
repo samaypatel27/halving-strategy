@@ -1,0 +1,74 @@
+name: update-data
+# Downloads new daily prices and commits them to the `data` branch (never to main).
+# Runs every day at 00:30 UTC, after Bitcoin's daily candle closes, and on demand from the Actions tab
+# ("Run workflow"). A failed download or validation fails the run, and GitHub emails you.
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write                 # to push to the data branch
+
+concurrency:
+  group: update-data              # one run at a time, so two runs never race to push
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4   # main: the code and config.yaml
+
+      - name: Check out the data branch into data/
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin data > /dev/null; then
+            git fetch --depth=1 origin data
+            git worktree add -B data data FETCH_HEAD
+          else
+            echo "There is no data branch yet: this run creates it with a full download."
+            git worktree add --orphan -b data data
+          fi
+          find data -name "*.parquet" | sort
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+      - run: pip install -r requirements.lock.txt
+      - run: pip install -e . --no-deps
+
+      - name: Update prices
+        run: python -m halving.pipeline update --summary "$RUNNER_TEMP/summary.txt"
+
+      - name: Show the report on the run page
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/summary.txt" ]; then
+            { echo '```'; cat "$RUNNER_TEMP/summary.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Later: the paper-trading runner goes here, before the commit, so its log is saved with the prices.
+      # - name: Paper trading
+      #   run: python -m halving.paper run
+      #   env:
+      #     ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+      #     ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+      #     ALPACA_BASE_URL: https://paper-api.alpaca.markets
+
+      - name: Commit to the data branch
+        working-directory: data
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No new data: nothing to commit."
+            exit 0
+          fi
+          git commit -q -F "$RUNNER_TEMP/summary.txt"
+          git push origin data
+          git log --oneline -1

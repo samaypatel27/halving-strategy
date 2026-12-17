@@ -1,0 +1,84 @@
+# All settings for the backtest and the data pipeline. Changing a strategy or backtest setting changes the
+# results, so the golden test will fail.
+
+data:
+  # Live prices: Parquet files kept up to date by `python -m halving.pipeline update`. Not in git on main
+  # (GitHub Actions keeps them on the `data` branch). Paths are relative to `dir`.
+  dir: data
+  btc: bitstamp/btcusd_daily.parquet
+  spy: yahoo/spy_daily.parquet        # adjusted for dividends; opens and closes
+  dxy: yahoo/dxy_daily.parquet
+  snapshot:                           # the frozen CSVs golden/ was made from; the golden tests use these
+    dir: snapshot
+    btc: btc_daily_full.csv           # Bitstamp, to 2026-11-16
+    spy: spy_daily.csv                # closes
+    spy_ohlc: spy_daily_ohlc.csv      # opens and closes, for next-open fills
+    dxy: dxy_daily.csv
+
+pipeline:                             # python -m halving.pipeline update
+  workers: 3                          # datasets downloaded at the same time (1 = one after another)
+  refetch_days: 2                     # the last 2 stored days are downloaded again (replaces partial candles)
+  max_move: 0.5                       # one-day closes moving more than 50% are flagged, not deleted
+  max_gap_days: 5                     # SPY/DXY: longer gaps are flagged (weekends and holidays are normal)
+  retry: {attempts: 5, base_delay: 2, max_delay: 60}   # seconds; the wait doubles after each failure
+  datasets:                           # first run downloads from `start`; names match the paths under `data`
+    btc: {source: bitstamp, symbol: btcusd, start: "2012-01-01", every_day: true, strict_range: true}
+    spy: {source: yahoo, symbol: SPY, start: "2012-01-01", adjusted: true}
+    dxy: {source: yahoo, symbol: DX-Y.NYB, start: "2011-01-01"}
+
+band:
+  sma_weeks: 20
+  ema_weeks: 20
+  weeks_above_to_buy: 2       # buy after this many weekly opens in a row above the band
+
+backtest:
+  test_start: "2020-05-11"    # the 2020 halving (a Monday): trading and results start here
+  fee: 0.001                  # 0.1% per buy and per sell
+  start_cash: 10000
+  test_end: null              # first day not included; null = to the last day
+  park: sp500                 # where the money goes while out of Bitcoin: "sp500" or "cash"
+
+broker:                       # used by the engine; rates are fractions per fill
+  fee: {BTC: 0.001, SPY: 0.0}
+  slippage: {BTC: 0.0, SPY: 0.0}
+
+pi_cycle:
+  enabled: true
+  fast: 111                   # days
+  slow: 350                   # days
+  multiplier: 2               # sell when the fast SMA crosses above multiplier x the slow SMA
+
+sell_window:
+  months: [9, null]           # [from, to] months after a halving; null = until the next halving
+  applies_to: all             # "pi" = only the Pi Cycle sell is limited, "all" = band sells too
+
+halvings: ["2012-11-28", "2016-07-09", "2020-05-11", "2024-04-20"]
+
+bottom_buy:
+  enabled: true
+  rule: B                     # "B" = check 1 + at least one of checks 2/3, "A" = all 3
+  btc_ma_weeks: 174
+  dxy_ma_weeks: 20
+  vol_weeks: 8
+  vol_normal_weeks: 52
+
+monte_carlo:
+  sims: 5000
+  seed: 0
+
+report:
+  cycles:                     # [name, start, end]; null = to the last day
+    - ["Cycle 3 (2020 halving)", "2020-05-11", "2024-04-20"]
+    - ["Cycle 4 (2024 halving, so far)", "2024-04-20", null]
+  pi_top_window_days: 90
+
+experiments:                  # used by the three research scripts (next-open fills)
+  periods:                    # name: [first day, first day NOT included (null = to the last day)]
+    "2016-2020": ["2016-07-09", "2020-05-11"]
+    "2020-now": ["2020-05-11", null]
+  robustness_grid:            # every combination is run
+    band_weeks: [18, 19, 20, 21, 22]          # SMA and EMA length together
+    weeks_above_to_buy: [1, 2, 3]
+    btc_ma_weeks: [150, 162, 174, 186, 200]
+    sell_window_start: [6, 9, 12]             # months after a halving
+  btc_fees: [0.001, 0.005, 0.009]

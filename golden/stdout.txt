@@ -1,0 +1,57 @@
+TEST PERIOD 2020-05-11 to 2026-11-16  |  band = 20-week SMA + 20-week EMA, buy after 2 weekly opens above, sell on 1 weekly open below, plus Pi Cycle Top sell (111d SMA crosses above 2x 350d SMA); ALL sells only count 9+ months after a halving (until the next halving); bottom buy rule B after the first sell of each cycle, fee 0.1%, money parked in S&P 500 while out of Bitcoin
+                Band + Pi Cycle (sell window) + bottom buy (B)  Band + Pi Cycle (sell window)  Band + Pi Cycle (no window)  Band only  Buy & hold
+final $                                              268546.91                      159615.39                    121674.88   93330.96    75545.06
+total return %                                         2585.47                        1496.15                      1116.75     833.31      655.45
+per year %                                               65.69                          52.98                        46.74      40.89       36.39
+max drawdown %                                          -58.63                         -46.90                       -46.90     -46.90      -76.66
+Sharpe                                                    1.32                           1.18                         1.10       0.99        0.83
+The sell window changes the result by $37,941 vs band + Pi Cycle with no window
+The bottom buy adds $108,932 on top of that (bought on 2022-08-15, 2026-08-03)
+Trades: 13   |   days out of Bitcoin (in S&P 500): 685
+
+EACH CYCLE SEPARATELY
+                         cycle  strategy return %  band only return %  buy & hold return %  strategy max drawdown %  buy & hold max drawdown %
+        Cycle 3 (2020 halving)             1721.2               899.2                644.5                    -58.6                      -76.7
+Cycle 4 (2024 halving, so far)               44.9                -8.2                 -0.3                    -34.3                      -53.1
+
+EVERY SIGNAL IN THE TEST PERIOD (after the first buy on 2020-05-11)
+           action     price                                       reason
+trade on                                                                
+2021-04-13   SELL   59832.0                            Pi Cycle Top sell
+2021-08-16    BUY   47028.0                                     Band buy
+2021-12-06   SELL   49463.0                                    Band sell
+2022-04-04    BUY   46402.0                                     Band buy
+2022-04-11   SELL   42134.0                                    Band sell
+2022-08-15    BUY   24320.0  Bottom buy (below 174w avg, low volatility)
+2025-03-10   SELL   80708.0                                    Band sell
+2025-05-05    BUY   94316.0                                     Band buy
+2025-10-20   SELL  108684.0                                    Band sell
+2026-05-04    BUY   78565.0                                     Band buy
+2026-06-01   SELL   73568.0                                    Band sell
+2026-08-03    BUY   63500.0  Bottom buy (below 174w avg, low volatility)
+
+EVERY PI CYCLE TOP SIGNAL IN THE WHOLE DATA SET (negative 'days from top' = fired before the top)
+signal day  price in sell window?  highest price +/-90 days    top day  days from top  price vs top %
+2013-04-05    142              no                       229 2013-04-09             -4           -38.1
+2013-12-05   1024             YES                      1132 2013-12-04              1            -9.6
+2017-12-16  19188             YES                     19188 2017-12-16              0             0.0
+2021-04-12  59832             YES                     63564 2021-04-13             -1            -5.9
+
+WEEKS WHERE THE BOTTOM RULE (B) PASSES, grouped into stretches (the strategy only acts on it after the first sell of a cycle, while out of Bitcoin)
+from week of to week of  weeks  BTC price at start
+  2015-04-27 2015-06-22      9                 239
+  2015-08-17 2015-08-17      1                 229
+  2015-08-31 2015-10-12      7                 240
+  2018-12-10 2018-12-10      1                3194
+  2019-01-07 2019-02-25      8                3516
+  2022-08-08 2022-09-05      5               24320
+  2022-09-19 2023-03-06     25               18810
+  2023-04-17 2023-04-17      1               27596
+  2023-05-01 2023-06-12      7               28472
+  2023-07-24 2023-10-16     13               29279
+  2026-07-27 2026-08-10      3               63500
+  2026-11-09 2026-11-16      2               65312
+RANDOM-TIMING TEST: 5000 fake strategies with the same 6 period(s) out of Bitcoin (685 days in S&P 500) placed at random dates
+  The band strategy beat 98.78% of them.  (95%+ = timing likely real; around 50% = no better than luck)
+  Random strategies that beat buy & hold: 34.20%
+  Random: median $55,619, middle 90% $15,150 to $179,145  |  band strategy $268,547  |  buy & hold $75,545
