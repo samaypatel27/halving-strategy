@@ -26,6 +26,18 @@ pipeline:                             # python -m halving.pipeline update
     spy: {source: yahoo, symbol: SPY, start: "2012-01-01", adjusted: true}
     dxy: {source: yahoo, symbol: DX-Y.NYB, start: "2011-01-01"}
 
+paper:                                # python -m halving.paper run: trades the strategy on an Alpaca PAPER account
+  # Keys come from .env (ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY, optional ALPACA_BASE_URL and
+  # ALERT_WEBHOOK_URL); never put them here.
+  db: paper_trading.db                # SQLite log, in data.dir
+  settings_file: strategy_settings.yaml   # strategy changes saved in the dashboard (in data.dir); they
+                                      # override the settings below for paper trading and the dashboard
+  symbols: {BTC: BTC/USD, SPY: SPY}   # engine asset -> Alpaca symbol
+  cash_buffer: 0.01                   # leave 1% of cash unspent on a buy (fees, price moves)
+  min_position_usd: 1                 # holdings worth less than this are leftover dust and ignored
+  fill_timeout: 60                    # seconds to wait for an order to fill before leaving it to the next run
+  retry: {attempts: 4, base_delay: 2, max_delay: 30}
+
 band:
   sma_weeks: 20
   ema_weeks: 20

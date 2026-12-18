@@ -38,6 +38,8 @@ On macOS or Linux, use `python3.14` and `.venv/bin/`.
 Options: `--no-plots` (report only), `--save-plots DIR` (PNG files), `--config FILE`, `--data-dir DIR`,
 `--snapshot` (use the frozen data the golden files were made from, instead of the live data).
 
+To run the web app (dashboard), see [Run the web app](#run-the-web-app).
+
 ## Tests
 
 ```powershell
@@ -158,10 +160,144 @@ These scripts use real next-open fills (settings under `experiments` in `config.
 The 2016-2020 run is not a true out-of-sample test: the rules were chosen with that data visible.
 `run_backtest.py` still uses the original calculation, which the golden files were made with.
 
+## Paper trading
+
+`python -m halving.paper run` trades the strategy every day on an Alpaca **paper** (fake money) account:
+
+1. It updates the prices (the pipeline above).
+2. It runs the full strategy on the engine, with the same rules and settings as the backtest, up to the
+   last completed UTC day. The last target is today's holding: BTC or SPY.
+3. It reads the paper account's positions, cash and open orders. Alpaca is the source of truth; nothing
+   about past runs is assumed.
+4. If the account does not match, it sells the wrong holding in full, then buys the target with the cash,
+   leaving 1% unspent. Bitcoin trades around the clock; SPY only while the US stock market is open. If SPY
+   cannot trade yet, the trade is recorded as pending and done by the next run during market hours. In a
+   switch from BTC to SPY, Bitcoin is sold at once and the money waits as cash.
+5. It logs the run to `data/paper_trading.db` (SQLite): tables `runs`, `orders` (with fills), `positions`
+   and `pending`.
+
+```powershell
+.venv\Scripts\python -m halving.paper run --dry-run    # show what it would do; no orders, nothing logged
+.venv\Scripts\python -m halving.paper run              # for real (on the paper account)
+```
+
+**Keys.** Copy `.env.example` to `.env` and fill in the paper keys from app.alpaca.markets (switch to the
+Paper account, then **API Keys → Generate New Keys**). `ALERT_WEBHOOK_URL` (a Discord webhook) is optional:
+errors are posted there. Without it they are only logged. Variables already set in the environment win
+over `.env`, which is how GitHub secrets will be passed in later.
+
+**Safety.**
+
+- It refuses to run unless the URL is exactly `https://paper-api.alpaca.markets`, the key ID starts with
+  `PK` (paper keys) and the account number starts with `PA` (paper accounts).
+- Running it twice is safe. A second run finds the account already matching and does nothing. An order
+  still working from an earlier run blocks new orders. Each order's ID is fixed for a given switch
+  (`halving-<switch day>-<side>-<asset>-<n>`), so a repeated request is rejected by Alpaca.
+- It never trades on stale data: the prices must end yesterday (UTC).
+- It stops, without trading, if the account holds anything other than BTC and SPY.
+- Network errors and rate limits are retried. Any failure is logged to the database, alerted, and ends
+  the command with exit code 1.
+
+**Run it daily on your laptop.** Run this once in PowerShell. It registers a Windows scheduled task at 10:00
+local time; if your laptop is not on New York time, pick the local time that matches 10:00 there. A run
+missed while the laptop was off or asleep runs as soon as it is back. Output goes to `data\paper_run.log`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\schedule_paper.ps1            # or add: -Time 11:30
+Unregister-ScheduledTask -TaskName "halving paper trading"                    # to remove it
+```
+
+10:00 New York time is after the UTC day has closed (so yesterday's candle is final) and, on weekdays,
+while the stock market is open (so a switch involving SPY completes in one run).
+
+**Differences from the backtest.**
+
+- Alpaca charges 0.25% per crypto trade, taken from the Bitcoin received, against 0.1% in the backtest.
+- Bitcoin fills at the price when the bot runs, not at the 00:00 UTC open.
+- On the first run (2026-12-17) Alpaca's paper exchange filled $97,194 of a $99,000 Bitcoin order, so
+  about 2.8% of the account stayed in cash.
+
+## Dashboard
+
+A web app: a React + TypeScript page (in `frontend/`) with a FastAPI backend (`src/halving/dashboard/`).
+
+### Run the web app
+
+You need Python 3.14 and Node.js 24 (https://nodejs.org). Run these in PowerShell, from the project folder.
+
+1. **Set up Python** (first time only):
+
+   ```powershell
+   py -3.14 -m venv .venv
+   .venv\Scripts\pip install -r requirements.lock.txt
+   .venv\Scripts\pip install -e . --no-deps
+   ```
+
+2. **Add your Alpaca paper keys** (first time only), so the Account tab can show your balance. Copy
+   `.env.example` to `.env` and fill in `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY` (see
+   [Paper trading](#paper-trading) for where to get them). Without keys, the Signals and Settings tabs
+   still work, and the Account tab shows an error instead of your balance.
+
+3. **Download the prices** (first time, then whenever you want the newest day; the bot also does this
+   on every run):
+
+   ```powershell
+   .venv\Scripts\python -m halving.pipeline update
+   ```
+
+4. **Build the page** (first time, and again after any change in `frontend/`):
+
+   ```powershell
+   cd frontend
+   npm install
+   npm run build
+   cd ..
+   ```
+
+5. **Start it:**
+
+   ```powershell
+   .venv\Scripts\python -m halving.dashboard
+   ```
+
+   It opens http://127.0.0.1:8050/ in your browser. Leave the PowerShell window open while you use it;
+   press **Ctrl+C** there to stop it. Use `--port 8060` if port 8050 is taken, and `--no-browser` to not
+   open a browser tab.
+
+After the first time, only step 5 is needed (plus step 3 for fresh prices if the bot has not run).
+
+**Troubleshooting**
+
+- *"The dashboard page is not built yet"*: run step 4.
+- *"missing price files"* on the Signals or Settings tab: run step 3.
+- *"Could not read the Alpaca account"* on the Account tab: check the keys in `.env` (step 2).
+
+**Changing the page with live reload:** start the backend with
+`.venv\Scripts\python -m halving.dashboard --no-browser`, then in a second PowerShell window run
+`npm run dev` in `frontend/` and open http://127.0.0.1:5173/. Edits to `frontend/src/` show up at once.
+The API's own documentation is at http://127.0.0.1:8050/api/docs.
+
+### What it shows
+
+There are three tabs:
+
+- **Account:** the paper account's value, cash and holdings (live from Alpaca), the bot's last run and
+  anything waiting for the stock market, the account value after each day's run, and every trade.
+- **Signals:** today's target and where each signal stands: the weekly band, the Pi Cycle Top, the sell
+  window and the bottom-buy checks. It also shows the strategy against buy and hold since 2020-05-11, the
+  Bitcoin price with every signal, and how each kind of signal has worked (what Bitcoin did until the
+  next signal).
+- **Settings:** the strategy's rules. **Test changes** runs the backtest with your changes next to the
+  current settings, and warns you if today's holding would change. **Save** stores them in
+  `data/strategy_settings.yaml`, which the bot uses from its next run. `config.yaml` itself is never
+  changed, because the golden tests depend on it. **Back to defaults** removes the file.
+
+The signals come from the same strategy run as the bot, so the page shows exactly what the bot acts on.
+The page only accepts connections from your own computer, and only the page itself can change settings.
+
 ## API keys
 
-None are needed. If a data source that needs one is added, copy `.env.example` to `.env` (ignored by git);
-the runner loads it at startup.
+Only the paper-trading bot needs keys (see above). The price sources need none.
 
 ## Layout
 
@@ -169,6 +305,10 @@ the runner loads it at startup.
 src/engine/       generic backtesting engine
 src/halving/      data, indicators, strategy, backtest, stats, plots, runner
 src/halving/pipeline/  price downloads, checks and the update command
+src/halving/paper/     the paper-trading bot (Alpaca client, signal, trading, SQLite log, alerts)
+src/halving/dashboard/ the dashboard's FastAPI backend (app.py) and the page data (views.py)
+frontend/         the dashboard page: React + TypeScript, built with Vite
+src/halving/settings.py  strategy settings that can be changed from the dashboard
 scripts/          run_backtest.py, the three research scripts, make_golden.py (one-time)
 tests/            pytest suite
 snapshot/         frozen prices for the golden tests

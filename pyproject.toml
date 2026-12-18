@@ -8,13 +8,16 @@ version = "0.1.0"
 description = "Bitcoin halving-cycle backtest"
 requires-python = ">=3.12"
 dependencies = ["numpy", "pandas", "matplotlib", "pyarrow", "pyyaml", "python-dotenv", "requests",
-                "yfinance"]
+                "yfinance", "fastapi", "uvicorn"]
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "httpx2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+halving = ["dashboard/static/**/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -14,4 +14,11 @@ jobs:
           cache-dependency-path: requirements.lock.txt
       - run: pip install -r requirements.lock.txt
       - run: pip install -e . --no-deps
+      - uses: actions/setup-node@v4     # the dashboard page: type-check and build it (the tests serve it)
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci && npm run build
+        working-directory: frontend
       - run: pytest

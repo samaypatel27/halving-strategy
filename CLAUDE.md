@@ -57,6 +57,11 @@ Bitcoin halving-cycle backtest, being moved from one Colab script into a tested 
 - `src/halving/`: `data.py`, `indicators.py`, `strategy.py`, `backtest.py`, `stats.py`, `plots.py`
 - `src/engine/`: generic engine; `src/halving/runner.py` runs the strategy on it
 - `src/halving/pipeline/`: `sources.py` (downloads, retries), `validate.py`, `update.py`, `__main__.py`
+- `src/halving/paper/`: paper-trading bot: `alpaca.py` (paper-only client), `signal.py`, `trader.py`, `db.py`,
+  `alerts.py`, `__main__.py`. Paper endpoint only; never weaken the live-account guard. Tests use a fake Alpaca.
+- `src/halving/dashboard/`: FastAPI backend (`app.py`) and page data (`views.py`); `frontend/`: React +
+  TypeScript (Vite), built into `src/halving/dashboard/static/` (git-ignored). Settings saved there go to
+  `data/strategy_settings.yaml` via `src/halving/settings.py`; never write `config.yaml` from code.
 - `scripts/`: `run_backtest.py`, `run_2016_2020.py`, `run_robustness.py`, `run_fees.py`,
   `make_golden.py` (run once; do not rerun)
 - `config.yaml`, `snapshot/`, `data/`, `golden/`, `tests/`
@@ -68,5 +73,8 @@ py -3.14 -m venv .venv
 .venv\Scripts\pip install -e . --no-deps
 .venv\Scripts\pytest
 .venv\Scripts\python -m halving.pipeline update
+.venv\Scripts\python -m halving.paper run --dry-run
+cd frontend; npm install; npm run build; cd ..
+.venv\Scripts\python -m halving.dashboard
 .venv\Scripts\python scripts\run_backtest.py
 ```

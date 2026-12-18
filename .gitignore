@@ -6,3 +6,6 @@ __pycache__/
 results/
 # live prices from `python -m halving.pipeline update`; GitHub Actions keeps them on the `data` branch
 /data/
+# the dashboard frontend: installed packages, and its build (npm run build)
+frontend/node_modules/
+src/halving/dashboard/static/
