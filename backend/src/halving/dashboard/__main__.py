@@ -21,7 +21,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     if not (STATIC / "index.html").exists():
-        sys.exit("The dashboard page is not built yet. Run, in the frontend folder:\n"
+        sys.exit("The dashboard page is not built yet. Run, in the frontend folder (next to backend):\n"
                  "  npm install\n  npm run build")
     url = f"http://127.0.0.1:{args.port}/"
     print(f"Dashboard at {url} (Ctrl+C to stop)")

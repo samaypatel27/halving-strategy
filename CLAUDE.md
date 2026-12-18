@@ -54,6 +54,8 @@ Bitcoin halving-cycle backtest, being moved from one Colab script into a tested 
 - Paths and pipeline settings are in `config.yaml` (`data`, `pipeline`). Today's (UTC) candle is never stored.
 
 ## Layout
+Two top-level halves: `backend/` (all Python; every path below is inside it unless it says `frontend/`, and
+all Python commands run from it) and `frontend/` (the dashboard page). `.github/` stays at the root.
 - `src/halving/`: `data.py`, `indicators.py`, `strategy.py`, `backtest.py`, `stats.py`, `plots.py`
 - `src/engine/`: generic engine; `src/halving/runner.py` runs the strategy on it
 - `src/halving/pipeline/`: `sources.py` (downloads, retries), `validate.py`, `update.py`, `__main__.py`
@@ -66,7 +68,7 @@ Bitcoin halving-cycle backtest, being moved from one Colab script into a tested 
   `make_golden.py` (run once; do not rerun)
 - `config.yaml`, `snapshot/`, `data/`, `golden/`, `tests/`
 
-## Commands (PowerShell)
+## Commands (PowerShell, from `backend/`)
 ```
 py -3.14 -m venv .venv
 .venv\Scripts\pip install -r requirements.lock.txt
@@ -74,7 +76,7 @@ py -3.14 -m venv .venv
 .venv\Scripts\pytest
 .venv\Scripts\python -m halving.pipeline update
 .venv\Scripts\python -m halving.paper run --dry-run
-cd frontend; npm install; npm run build; cd ..
+cd ..\frontend; npm install; npm run build; cd ..\backend
 .venv\Scripts\python -m halving.dashboard
 .venv\Scripts\python scripts\run_backtest.py
 ```
