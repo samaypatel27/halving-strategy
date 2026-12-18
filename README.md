@@ -1,42 +1,67 @@
 # halving-strategy
 
+> **Start with [`strategy_development/`](strategy_development/).** That is where the actual research
+> happens: my notes on the papers, the findings from each attempt, and the reasoning behind every
+> signal, with charts. The rest of the repo turns that research into tested code.
+
 ## What this is
 
-This project tests a Bitcoin trading strategy built around Bitcoin's "halving", the event about every
-four years when the reward for mining new Bitcoin is cut in half. It replays the strategy on past prices
-to see how it would have done, and also runs it every day with fake money on a practice trading account.
-It is a learning project, not financial advice.
+Every four years or so, the reward for mining new Bitcoin is cut in half. This is the "halving". People
+often say Bitcoin follows the same pattern after each one: a big rise, a peak, a crash and a recovery.
+This project asks whether that pattern is real enough to trade on. I built a strategy one signal at a
+time, tested each version on past prices against thousands of random strategies, and now run the final
+version every day with fake money on a practice trading account. It is a learning project, not financial
+advice.
 
 ## The research question
 
 **Can Bitcoin's four-year halving cycle be used to time the market?**
 
-People often say Bitcoin follows the same pattern after every halving: a big rise, a peak, a crash and
-a recovery. I chose this question because I wanted to learn more about the halving cycle, and to test
-whether those patterns actually hold up when you trade by fixed rules instead of by hindsight.
+I chose this question because I wanted to learn more about the halving cycle, and to test whether the
+patterns people talk about actually hold up when you trade by fixed rules instead of by hindsight.
+
+To check that, every version of the strategy is compared with 5,000 random strategies. Each one is out of
+Bitcoin for exactly as long as mine, but at random dates. If my strategy beats at least 95% of them, the
+timing is probably doing real work and not just luck. The research went through three approaches:
+
+1. **[Trend band only](strategy_development/approach-1.md):** beat 81% of the random strategies
+   (p ≈ 0.19). Not enough to rule out luck: it sold too late at the peak.
+2. **[Adding a peak signal and a 9-month rule](strategy_development/approach-2.md):** beat 94% (p ≈ 0.06).
+   Better, but still short of the 95% bar.
+3. **[Adding a bottom signal](strategy_development/approach-3.md):** beat 98.8% (p ≈ 0.012). This is the
+   final strategy. It still covers only a few cycles, and because several approaches were tried, this
+   result is probably a little too good.
 
 ## Research it's based on
 
 - M'bakob (2024), "Bubbles in Bitcoin and Ethereum: The role of halving in the formation of super
   cycles," *Sustainable Futures*.
   [Link](https://www.sciencedirect.com/science/article/pii/S2666188824000285)
+  It finds boom-and-bust cycles about 3.4 years long, with peaks 9 to 13 months after each halving.
+  That timing gave me the 9-month rule and the length of the "last cycle" average used for bottoms.
 - Rabinovich (2025), "Bitcoin cyclicality and investment strategy," *Finance, Accounting and Business
   Analysis*. [Link](https://doi.org/10.37075/FABA.2025.2.10)
+  It builds a halving-cycle trading strategy that beat buy and hold. It is where I got the idea of using
+  moving averages, and of using the US dollar (Bitcoin tends to move the opposite way).
 
 ## The strategy
 
-The test starts on the 2020 halving, holding Bitcoin. All the numbers below can be changed in
+The test starts on the 2020 halving, holding Bitcoin. Each rule below links to the research note that
+explains why it is there. All the numbers can be changed in
 [`backend/config.yaml`](backend/config.yaml).
 
-- **Trend band:** a band made of two versions of Bitcoin's average price over the last 20 weeks. If a
-  week opens below the band, sell. Buy back after two weeks in a row open above it.
-- **Peak signal:** sell when Bitcoin's short-term average price (111 days) rises above twice its
-  long-term average (350 days). In the past, this has happened close to the top of each cycle.
-- **No selling too early:** sells only count from 9 months after a halving, because Bitcoin has usually
-  kept rising during that first stretch.
-- **Bottom signal:** after the first sell of a cycle, buy back once Bitcoin is cheap compared with its
-  long-term average and the market looks calm (a weak US dollar, or price swings smaller than usual).
-  Then hold until the next halving's selling period.
+- **Trend band** ([approach 1](strategy_development/approach-1.md)): two 20-week averages of Bitcoin's
+  price. If a week opens below them, sell. Buy back after two weeks in a row open above them. The band
+  ignores small wiggles and follows the bigger trend.
+- **Peak signal** ([approach 2](strategy_development/approach-2.md)): sell when Bitcoin's 111-day average
+  price rises above twice its 350-day average (the "Pi Cycle Top"). The band alone sold too late at the
+  2021 peak; this signal catches a fast run-up earlier.
+- **No selling in the first 9 months after a halving** ([approach 2](strategy_development/approach-2.md)):
+  peaks tend to come 9 to 13 months after a halving, so a sell signal before then is probably noise.
+- **Bottom signal** ([approach 3](strategy_development/approach-3.md)): after the first sell of a cycle,
+  buy back once Bitcoin is below its average price over the last cycle (174 weeks). One more sign must
+  also hold: either the US dollar is weakening, or the price has calmed down compared with the past
+  year. After that, hold until the next halving's selling period instead of waiting for the band.
 - **Parking the money:** while out of Bitcoin, the money sits in the S&P 500 (through the fund SPY)
   instead of doing nothing.
 
@@ -58,7 +83,7 @@ server) and `frontend/` (the dashboard's web page, in React and TypeScript).
   the practice account, where each signal stands and how it has worked, and lets you try and save
   different settings.
 
-Each folder has a short README of its own.
+Each folder has a short README of its own. The research notes and charts are in `strategy_development/`.
 
 **How to run it** (Windows PowerShell; you need Python 3.14, and Node.js 24 for the dashboard). All the
 Python commands run inside `backend/`:

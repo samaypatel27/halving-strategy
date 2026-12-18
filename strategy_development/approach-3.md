@@ -1,0 +1,23 @@
+# Identifying the bottom of the cycle
+We know after the peak happens, it eventually reaches a bottom. After the bottom, the market recovers for ~1.5 years until the next halving happens. So we know that if we reach a bottom, we want to buy there, and don't sell until 9 months after the next halving. So now, we want to create a signal that identifies the bottom. Here's an idea that I thought of my own based on compiling research.
+
+First, we know that the bottom always comes after the peak, so we only start looking for a bottom after the strategy makes its first sell after a halving. Before that, the bottom basically hasn't happened yet, so there's no point checking. Once we start looking, we check 3 things every week:
+
+1. Bitcoin is below its average price over the last cycle. We take the average weekly price over the last 174 weeks, which is about 3 years and 4 months (how long one cycle lasts according to M'bakob's paper). If the price is below this, it means bitcoin is cheaper than what it usually was over the whole last cycle, which only really happens deep into a crash. This is the most important one, so it always has to be true for us to buy.
+We can actually see that this signal really works well (here's a chart of the identified lows)
+![alt text](images/cyclic-lows.png)
+
+2. The US dollar is going down. Rabinovich's paper mentioned that bitcoin moves the opposite way of the US dollar, and that this is strongest in the months right after a halving. He didn't make a strategy off of this so I decided to look at this myself. I looked into this by charting how strongly bitcoin and the dollar index (DXY) moved together or opposite since 2020 (graph below). The results were kind of weird: after the 2020 halving it was clearly opposite, but after the 2024 halving it was weak and kept switching back and forth, so the "strongest after a halving" part didn't really hold up. But looking at the whole chart, bitcoin and the dollar moved opposite most of the time, so even though the relationship isn't super strong, it's pretty consistent. To check this, we compare the DXY to its own 20-week average (the same 20 weeks as the bands). If it's below its average, the dollar is getting weaker, which usually helps bitcoin go up. This is because when the dollar is strong, people would rather keep their money in safer dollar assets (like cash or bonds that pay good interest) instead of riskier ones like bitcoin, so when the dollar gets weaker, people are more willing to move their money back into riskier assets.
+![alt text](images/usd-btc.png)
+
+
+3. The market has calmed down (low volatility check). Right after the crash, the price jumps around a lot because everyone is panic selling. Near the bottom, it usually gets quiet and moves sideways. To check this, we look at how much the price moved each week over the last 8 weeks (volatility) and compare it to the average over the past year. If the last 8 weeks were calmer than usual, it means the panic is basically over.
+
+If #1 is true and at least one of #2 or #3 is also true, we buy. The reason #1 always has to be true is that it's the one most tied to the cycle and actually shows that the price is cheap, while the other two are more like extra confirmation that the bottom is close. After we buy, we ignore any sell signals from the bands until 9 months after the next halving, because at the bottom the price is still below the bands, so otherwise the bands would just sell right away.
+
+# Results
+![alt text](images/approach-3.png)
+
+The bottom buy made a big difference. In 2022, instead of waiting for the bands to buy back in (which wouldn't have happened until early 2023), it bought back in during the bear market at around $24k. It wasn't the exact bottom, since the price still dropped to around $16k after, but because we held through it, we caught the whole recovery up to the next peak. Also, the 9 month rule let us sell close to the 2025 peak at around $110k. It bought again in 2026, but this cycle isn't over yet, so we can't really tell if that was a good buy or not.
+
+Overall we ended with around $270k compared to around $75k for buy and hold. More importantly, this time we beat 98.78% of the randomly tested strategies, so p = 0.012, which is less than 0.05. This means there's significant evidence that our strategy is actually better than randomly buying and selling bitcoin. One thing to keep in mind though is that we tried a bunch of different approaches before getting here, so this p-value is probably a bit better than it really is, and the strategy is only based on a few cycles.
